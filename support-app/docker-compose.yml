@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  support-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - TEST_TOKEN=${TEST_TOKEN}
+      - MINI_APP_URL=${MINI_APP_URL:-http://localhost:3000}
+      - PORT=3001

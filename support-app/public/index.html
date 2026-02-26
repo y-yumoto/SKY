@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📱 モバイルアプリ エミュレーター</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>📱 モバイルアプリ エミュレーター</h1>
+    <p class="subtitle">Authorizationヘッダー付きでミニアプリにアクセス</p>
+    
+    <div class="info-section">
+      <div class="info-row">
+        <span class="label">トークン:</span>
+        <span id="token-status" class="value">確認中...</span>
+      </div>
+      <div class="info-row">
+        <span class="label">ミニアプリURL:</span>
+        <span id="mini-app-url" class="value">-</span>
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button id="launch-btn" class="launch-button" disabled>
+        🚀 ミニアプリを開く
+      </button>
+      <button id="test-api-btn" class="test-button" disabled>
+        🔍 API テスト（/api/me）
+      </button>
+    </div>
+
+    <div id="error-message" class="error-message" style="display: none;"></div>
+    
+    <div id="result-section" class="result-section" style="display: none;">
+      <h3>APIレスポンス:</h3>
+      <pre id="api-result"></pre>
+    </div>
+  </div>
+
+  <script>
+    const launchBtn = document.getElementById('launch-btn');
+    const testApiBtn = document.getElementById('test-api-btn');
+    const tokenStatus = document.getElementById('token-status');
+    const miniAppUrlEl = document.getElementById('mini-app-url');
+    const errorMessage = document.getElementById('error-message');
+    const resultSection = document.getElementById('result-section');
+    const apiResult = document.getElementById('api-result');
+
+    let token = '';
+    let miniAppUrl = '';
+
+    async function fetchTokenInfo() {
+      try {
+        const res = await fetch('/api/token');
+        const data = await res.json();
+        
+        token = data.token;
+        miniAppUrl = data.miniAppUrl;
+        
+        miniAppUrlEl.textContent = miniAppUrl;
+        
+        if (data.hasToken) {
+          tokenStatus.textContent = token.substring(0, 20) + '...（設定済み）';
+          tokenStatus.classList.add('success');
+          launchBtn.disabled = false;
+          testApiBtn.disabled = false;
+        } else {
+          tokenStatus.textContent = '未設定';
+          tokenStatus.classList.add('warning');
+          showError('TEST_TOKEN 環境変数が設定されていません');
+        }
+      } catch (err) {
+        tokenStatus.textContent = 'エラー';
+        tokenStatus.classList.add('error');
+        showError('トークン情報の取得に失敗しました');
+      }
+    }
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.style.display = 'block';
+    }
+
+    function hideError() {
+      errorMessage.style.display = 'none';
+    }
+
+    function showResult(data) {
+      resultSection.style.display = 'block';
+      apiResult.textContent = JSON.stringify(data, null, 2);
+    }
+
+    // APIテスト（プロキシ経由）
+    testApiBtn.addEventListener('click', async () => {
+      hideError();
+      testApiBtn.disabled = true;
+      testApiBtn.textContent = '🔄 リクエスト中...';
+      
+      try {
+        const res = await fetch('/api-proxy/me');
+        const data = await res.json();
+        showResult({ status: res.status, data });
+      } catch (err) {
+        showResult({ error: err.message });
+        showError(`APIリクエスト失敗: ${err.message}`);
+      } finally {
+        testApiBtn.disabled = false;
+        testApiBtn.textContent = '🔍 API テスト（/api/me）';
+      }
+    });
+
+    // ミニアプリを開く（プロキシ経由）
+    launchBtn.addEventListener('click', () => {
+      window.open('/proxy?path=/', '_blank');
+    });
+
+    fetchTokenInfo();
+  </script>
+</body>
+</html>
